@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"lite-mail/internal/attachname"
 	"lite-mail/internal/audit"
 	"lite-mail/internal/auth"
 	"lite-mail/internal/config"
@@ -64,6 +65,11 @@ func (h *AttachmentHandler) GetAttachment(w http.ResponseWriter, r *http.Request
 		return
 	}
 	filename := sanitizeFilename(originalFilename)
+	if attachname.IsPDF(data, mimeType) {
+		// Rows stored before ingest fixed PDF names still download as .pdf.
+		filename, _ = attachname.FixPDFFilename(filename, int(idx))
+		mimeType = attachname.PDFMimeType
+	}
 	if filename == "" {
 		filename = "attachment"
 	}

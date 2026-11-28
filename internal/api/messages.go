@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"lite-mail/internal/attachname"
 	"lite-mail/internal/audit"
 	"lite-mail/internal/auth"
 	"lite-mail/internal/config"
@@ -223,6 +224,10 @@ func (h *MessageHandler) attachments(messageID int64) ([]attachmentDTO, error) {
 		var attachment attachmentDTO
 		if err := rows.Scan(&attachment.ID, &attachment.OriginalFilename, &attachment.MimeType, &attachment.SizeBytes); err != nil {
 			return nil, err
+		}
+		if attachname.IsPDF(nil, attachment.MimeType) {
+			// Match the name GetAttachment serves for rows stored before ingest fixed it.
+			attachment.OriginalFilename, _ = attachname.FixPDFFilename(attachment.OriginalFilename, len(attachments))
 		}
 		attachments = append(attachments, attachment)
 	}

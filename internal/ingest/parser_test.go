@@ -72,6 +72,35 @@ func TestParseMIMEAttachmentMultipart(t *testing.T) {
 	}
 }
 
+func TestParseMIMEFixesPDFFilenames(t *testing.T) {
+	msg, err := ParseMIME(loadFixture(t, "pdf-no-extension.eml"))
+	if err != nil {
+		t.Fatalf("ParseMIME: %v", err)
+	}
+	type nameType struct{ name, mime string }
+	var got []nameType
+	for _, att := range msg.Attachments {
+		got = append(got, nameType{att.OriginalFilename, att.MimeType})
+	}
+	want := []nameType{
+		{"Receipt-2024-0001.pdf", "application/pdf"}, // %PDF- magic, octet-stream, no extension
+		{"attachment-2.pdf", "application/pdf"},      // unnamed inline PDF is kept, not dropped
+		{"Invoice.PDF", "application/pdf"},           // already has the suffix
+		{"notes", "text/plain"},                      // not a PDF
+	}
+	if len(got) != len(want) {
+		t.Fatalf("attachments = %#v, want %#v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("attachment %d = %#v, want %#v", i, got[i], want[i])
+		}
+	}
+	if strings.Contains(msg.TextBody, "%PDF") {
+		t.Fatalf("PDF bytes leaked into TextBody: %q", msg.TextBody)
+	}
+}
+
 func TestParseMIMEUTF8Subject(t *testing.T) {
 	msg, err := ParseMIME(loadFixture(t, "utf8-subject.eml"))
 	if err != nil {

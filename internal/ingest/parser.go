@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"lite-mail/internal/attachname"
 	"lite-mail/internal/emailaddr"
 	"mime"
 	"mime/multipart"
@@ -177,9 +178,17 @@ func consumeLeaf(header mail.Header, body io.Reader, mediaType string, parsed *P
 	}
 	filename = decodeHeaderText(filename)
 	disposition := strings.ToLower(header.Get("Content-Disposition"))
-	isAttachment := filename != "" || strings.HasPrefix(disposition, "attachment")
+	// A non-text PDF leaf is kept as an attachment even without a name or an
+	// attachment disposition, so it is not silently dropped.
+	isPDF := attachname.IsPDF(content, mediaType)
+	isAttachment := filename != "" || strings.HasPrefix(disposition, "attachment") ||
+		(isPDF && !strings.HasPrefix(mediaType, "text/"))
 
 	if isAttachment {
+		if isPDF {
+			filename, _ = attachname.FixPDFFilename(filename, len(parsed.Attachments))
+			mediaType = attachname.PDFMimeType
+		}
 		parsed.Attachments = append(parsed.Attachments, ParsedAttachment{
 			Content:          content,
 			MimeType:         mediaType,
