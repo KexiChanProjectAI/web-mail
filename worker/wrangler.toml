@@ -63,6 +63,32 @@ MAIL_TTL = "86400"
 MAX_EMAIL_SIZE = "26214400"
 MAX_EMAIL_SIZE_POLICY = "continue"
 
+# ---------------------------------------------------------------------------
+# Forwarding rules (ported from cloudflare-email-worker-handler).
+#
+# Mail whose header From or envelope sender is in FORWARD_SENDERS is forwarded
+# to FORWARD_TO. A PDF attachment whose name lacks ".pdf" gets it appended; such
+# mail is re-sent from FORWARD_SENDER_ADDRESS through the EMAIL binding, other
+# mail is forwarded unchanged. Mail from CC_SENDERS that carries a PDF is also
+# sent, with fixed names, as a separate copy to CC_TO from CC_SENDER_ADDRESS.
+#
+# FORWARD_TO must be a verified Email Routing destination. The sender
+# addresses' domain must be onboarded to Email Sending.
+# ---------------------------------------------------------------------------
+FORWARD_SENDERS = "noreply@tm.openai.com,invoice+statements@mail.anthropic.com"
+FORWARD_TO = "xiaol@nebusec.ai"
+FORWARD_SENDER_ADDRESS = "invoice@zenkexi.com"
+FORWARD_SENDER_NAME = ""
+CC_SENDERS = "noreply@tm.openai.com"
+CC_TO = "receipts@mercury.com"
+CC_SENDER_ADDRESS = "invoice@zenkexi.com"
+CC_SENDER_NAME = ""
+
+# Email Sending binding, used to re-send mail whose PDF names were fixed and
+# to send the CC_TO copy.
+[[send_email]]
+name = "EMAIL"
+
 # CPU time limit - NOT supported on Free plan; remove or upgrade to paid plan
 # [limits]
 # cpu_ms = 100

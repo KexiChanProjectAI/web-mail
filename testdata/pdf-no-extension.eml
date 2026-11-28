@@ -1,0 +1,34 @@
+From: OpenAI <noreply@tm.openai.com>
+To: recipient@example.com
+Subject: Your ChatGPT receipt
+Date: Sat, 15 Nov 2026 12:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="MIX"
+
+--MIX
+Content-Type: text/plain; charset=utf-8
+
+Your receipt is attached.
+--MIX
+Content-Type: application/octet-stream; name="Receipt-2024-0001"
+Content-Disposition: attachment; filename="Receipt-2024-0001"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--MIX
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--MIX
+Content-Type: application/pdf; name="Invoice.PDF"
+Content-Disposition: attachment; filename="Invoice.PDF"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSVFT0YK
+--MIX
+Content-Type: text/plain; name="notes"
+Content-Disposition: attachment; filename="notes"
+
+not a pdf
+--MIX--

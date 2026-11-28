@@ -38,6 +38,40 @@ export interface Env {
 	INGEST_URL?: string;
 	/** PSK sent in the `X-Lite-Mail-Ingest-PSK` header to Go. */
 	WORKER_INGEST_PSK?: string;
+
+	// --- forwarding rules (ported from cloudflare-email-worker-handler) ---
+	/** Senders (header From or envelope) whose mail is forwarded to FORWARD_TO. Comma-separated. */
+	FORWARD_SENDERS?: string;
+	/** Verified Email Routing destination for FORWARD_SENDERS mail. */
+	FORWARD_TO?: string;
+	/** Sender for re-sent mail whose PDF names were fixed; domain onboarded to Email Sending. */
+	FORWARD_SENDER_ADDRESS?: string;
+	/** Display name for re-sent mail; default "<original sender> (via Cloudflare)". */
+	FORWARD_SENDER_NAME?: string;
+	/** Senders whose mail with a PDF is also copied to CC_TO. Comma-separated. */
+	CC_SENDERS?: string;
+	/** Recipients of the copy. Comma-separated. */
+	CC_TO?: string;
+	/** Sender for the copy; domain onboarded to Email Sending. */
+	CC_SENDER_ADDRESS?: string;
+	/** Optional display name for the copy. */
+	CC_SENDER_NAME?: string;
+	/** Email Sending binding used for re-sent mail and copies. */
+	EMAIL?: EmailSendBinding;
+}
+
+/** The structured `send()` form of the Email Sending binding. */
+export interface EmailSendBinding {
+	send(message: {
+		to: string | string[];
+		from: string | { email: string; name: string };
+		replyTo?: string;
+		subject: string;
+		html?: string;
+		text?: string;
+		headers?: Record<string, string>;
+		attachments?: unknown[];
+	}): Promise<unknown>;
 }
 
 export type ParseHeaders =
