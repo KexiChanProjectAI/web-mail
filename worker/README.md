@@ -191,6 +191,30 @@ If anything in step 4–5 misbehaves, reverse the cutover in two commands. The m
 
 After rollback, the system is in the pre-migration state.
 
+## Forwarding rules
+
+Ported from `cloudflare-email-worker-handler`.
+This path runs beside Go ingest and Telegram, and it never rejects the inbound message.
+
+- Mail whose header `From` or envelope sender is in `FORWARD_SENDERS` goes to `FORWARD_TO`.
+- A PDF attachment (content starts with `%PDF-`, or type `application/pdf`) whose name does not end in `.pdf` gets `.pdf` appended.
+  An unnamed PDF becomes `attachment-N.pdf`.
+  Such mail is re-sent from `FORWARD_SENDER_ADDRESS` through the `EMAIL` (Email Sending) binding.
+  Everything else is forwarded unchanged with `message.forward()`.
+  If the re-send fails, the original is forwarded instead.
+- Mail from `CC_SENDERS` that carries a PDF is also sent, with fixed names, as a separate copy to `CC_TO` from `CC_SENDER_ADDRESS`.
+- KV markers (`fwd-sent:`, `cc-sent:`, 7 days) stop a Cloudflare retry after an ingest reject from sending twice.
+- Messages over 25 MiB are forwarded unchanged and not copied.
+
+The current rules: OpenAI (`noreply@tm.openai.com`) and Anthropic (`invoice+statements@mail.anthropic.com`) go to `xiaol@nebusec.ai`.
+OpenAI mail with a PDF is also copied to `receipts@mercury.com` from `invoice@zenkexi.com`.
+
+`FORWARD_TO` must be a verified Email Routing destination of this account.
+The domain of `FORWARD_SENDER_ADDRESS` and `CC_SENDER_ADDRESS` must be onboarded to Email Sending.
+Mail only reaches these rules when an Email Routing rule sends it to this Worker.
+
+The Go server applies the same PDF rule to stored attachments (`internal/attachname`).
+
 ## Preview Surface
 
 ### `GET /email/:id?mode=text|html`

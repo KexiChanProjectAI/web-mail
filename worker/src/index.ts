@@ -8,6 +8,7 @@ import { parseEmail } from "./mail/parse";
 import { renderEmail } from "./mail/render";
 import { createTelegramBotAPI } from "./telegram/api";
 import { getDefaultMailTtl } from "./handler/fetch";
+import { deliverForwardRules } from "./forward";
 
 // task 1: the canonical `Env` now lives in `src/types` so the upstream-style
 // module surface (handler/mail, handler/fetch, db, mail/parse, telegram/api)
@@ -331,9 +332,9 @@ async function email(
 		};
 	}
 
-	// Both paths start immediately. Ingest failure still setRejects so
-	// Cloudflare retries durable storage; Telegram does not wait for Go
-	// and Go does not wait for Telegram.
+	// All three paths (preview/Telegram, ingest, forwarding rules) start
+	// immediately and do not wait for each other. Ingest failure still
+	// setRejects so Cloudflare retries durable storage.
 	const previewP = deliverPreviewAndTelegram(cache, env, rawMIME, meta);
 	const ingestP = deliverToGo(rawMIME, env, meta).then(
 		() => null as string | null,
@@ -343,7 +344,14 @@ async function email(
 				: "Mail delivery failed: unexpected error",
 	);
 
-	const [, ingestReject] = await Promise.all([previewP, ingestP]);
+	const forwardP = deliverForwardRules(message, env, rawMIME).catch((err: unknown) => {
+		console.error("Forwarding failed unexpectedly:", {
+			...meta,
+			error: err instanceof Error ? err.message : String(err),
+		});
+	});
+
+	const [, ingestReject] = await Promise.all([previewP, ingestP, forwardP]);
 	if (ingestReject) {
 		console.error("Email delivery failed:", { ...meta, reason: ingestReject });
 		message.setReject(ingestReject);
